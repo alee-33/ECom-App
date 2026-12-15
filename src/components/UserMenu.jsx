@@ -9,7 +9,6 @@ export default function UserMenu() {
   const logout = useLogout();
 
   function handleLogout() {
-    // Leave the admin layout before its auth guard redirects on Supabase's sign-out event.
     navigate('/');
     logout.mutate();
   }
@@ -29,7 +28,6 @@ export default function UserMenu() {
       {profile?.avatar_url && <img src={profile.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />}
       <span className="max-w-40 truncate text-slate-700">{profile?.full_name || profile?.email}</span>
       {status === 'customer' && <Link to="/account/profile" className="font-medium text-teal-700 hover:underline">Account</Link>}
-      {status === 'admin' && <Link to="/admin" className="font-medium text-teal-700 hover:underline">Admin panel</Link>}
       <button type="button" onClick={handleLogout} disabled={logout.isPending} className="font-medium text-slate-700 hover:underline disabled:opacity-60">
         {logout.isPending ? 'Logging out...' : 'Log out'}
       </button>

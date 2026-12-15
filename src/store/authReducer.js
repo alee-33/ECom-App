@@ -1,5 +1,6 @@
 const SET_USER = 'auth/setUser';
 const SET_GUEST = 'auth/setGuest';
+const SET_BLOCKED = 'auth/setBlocked';
 
 const initialState = {
   status: 'loading',
@@ -21,6 +22,10 @@ export function setGuest() {
   return { type: SET_GUEST };
 }
 
+export function setBlocked() {
+  return { type: SET_BLOCKED };
+}
+ 
 export function authReducer(state = initialState, action) {
   switch (action.type) {
     case SET_USER:
@@ -31,6 +36,10 @@ export function authReducer(state = initialState, action) {
       };
     case SET_GUEST:
       return { status: 'guest', user: null, profile: null };
+    case SET_BLOCKED:
+      return state.status === 'blocked'
+        ? state
+        : { status: 'blocked', user: null, profile: null };
     default:
       return state;
   }

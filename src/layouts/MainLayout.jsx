@@ -1,6 +1,8 @@
 
+import { Suspense } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import ToastContainer from '../components/ToastContainer';
+import Spinner from '../components/Spinner';
 import UserMenu from '../components/UserMenu';
 import { useCartCount } from '../hooks/useCart';
 
@@ -28,7 +30,11 @@ export default function MainLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8"><Outlet /></main>
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Suspense fallback={<Spinner />}>
+          <Outlet />
+        </Suspense>
+      </main>
     </div>
   );
 }

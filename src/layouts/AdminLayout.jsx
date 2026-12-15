@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import Spinner from '../components/Spinner';
 import ToastContainer from '../components/ToastContainer';
 import UserMenu from '../components/UserMenu';
 
@@ -40,7 +42,11 @@ export default function AdminLayout() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8"><Outlet /></main>
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Suspense fallback={<Spinner />}>
+          <Outlet />
+        </Suspense>
+      </main>
     </div>
   );
 }

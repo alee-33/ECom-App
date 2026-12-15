@@ -41,22 +41,80 @@ export async function addCategory(name, imageFile) {
   }
 }
 
-export async function updateCategory(id, name) {
+export async function updateCategory(id, name, imageFile) {
   const cleanName = name.trim();
   const slug = makeSlug(cleanName);
   if (!slug) throw new Error('Category name must contain letters or numbers.');
 
+  let currentImageUrl;
+  let uploadedPath;
+  let imageUrl;
+
+  if (imageFile) {
+    if (!imageFile.type.startsWith('image/')) throw new Error('Choose a valid image file.');
+    if (imageFile.size === 0) throw new Error('Choose a non-empty image file.');
+    if (imageFile.size > 5 * 1024 * 1024) throw new Error('The image must be 5 MB or smaller.');
+
+    const { data: current, error: readError } = await supabase
+      .from('categories')
+      .select('image_url')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (readError) throw new Error(readError.message);
+    if (!current) throw new Error('Category not found or you do not have permission to update it.');
+
+    currentImageUrl = current.image_url;
+    const safeName = imageFile.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+    uploadedPath = `${id}/${crypto.randomUUID()}-${safeName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(CATEGORY_BUCKET)
+      .upload(uploadedPath, imageFile);
+    if (uploadError) throw new Error(`Image upload failed: ${uploadError.message}`);
+
+    imageUrl = supabase.storage.from(CATEGORY_BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
+  }
+
+  const updates = { name: cleanName, slug };
+  if (imageFile) updates.image_url = imageUrl;
+
   const { data, error } = await supabase
     .from('categories')
-    .update({ name: cleanName, slug })
+    .update(updates)
     .eq('id', id)
     .select('id');
 
-  if (error) {
-    if (error.code === '23505') throw new Error('A category with this name already exists.');
-    throw new Error(error.message);
+  if (error || !data?.length) {
+    const message = error?.code === '23505'
+      ? 'A category with this name already exists.'
+      : error?.message ?? 'Category not found or you do not have permission to update it.';
+
+    if (uploadedPath) {
+      const { error: cleanupError } = await supabase.storage
+        .from(CATEGORY_BUCKET)
+        .remove([uploadedPath]);
+      if (cleanupError) {
+        throw new Error(`${message} Replacement image cleanup failed: ${cleanupError.message}`);
+      }
+    }
+
+    throw new Error(message);
   }
-  if (!data?.length) throw new Error('Category not found or you do not have permission to update it.');
+
+  if (imageFile && currentImageUrl) {
+    const marker = `/storage/v1/object/public/${CATEGORY_BUCKET}/`;
+    const markerIndex = currentImageUrl.indexOf(marker);
+    if (markerIndex !== -1) {
+      const previousPath = decodeURIComponent(currentImageUrl.slice(markerIndex + marker.length));
+      const { error: cleanupError } = await supabase.storage
+        .from(CATEGORY_BUCKET)
+        .remove([previousPath]);
+      if (cleanupError) {
+        throw new Error(`Category image was updated, but the previous image could not be removed: ${cleanupError.message}`);
+      }
+    }
+  }
 }
 
 export async function addProduct(product, files) {

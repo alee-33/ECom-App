@@ -62,6 +62,9 @@ export async function getProfile(userId) {
 }
 
 export async function ensureProfile(user) {
+  const existingProfile = await getProfile(user.id);
+  if (existingProfile) return existingProfile;
+
   const { error } = await supabase.from('profiles').upsert(
     {
       id: user.id,
@@ -72,7 +75,7 @@ export async function ensureProfile(user) {
   );
   if (error) throw new Error(error.message);
 
-  const profile = await getProfile(user.id);
-  if (!profile) throw new Error('Could not load your profile.');
-  return profile;
+  const createdProfile = await getProfile(user.id);
+  if (!createdProfile) throw new Error('Could not load your profile.');
+  return createdProfile;
 }

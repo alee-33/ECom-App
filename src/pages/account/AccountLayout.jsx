@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import Spinner from '../../components/Spinner';
 
 const links = [
   { to: '/account/profile', label: 'Profile' },
@@ -16,7 +18,9 @@ export default function AccountLayout() {
           }>{link.label}</NavLink>
         ))}
       </nav>
-      <Outlet />
+      <Suspense fallback={<Spinner />}>
+        <Outlet />
+      </Suspense>
     </div>
   );
 }

@@ -46,7 +46,7 @@ function ProductDetail({ product }) {
         <div className="space-y-3">
           <div className="relative aspect-square overflow-hidden rounded-lg bg-slate-100">
             {selectedImage ? (
-              <img src={selectedImage} alt={product.name} className="h-full w-full object-contain p-2" />
+              <img src={selectedImage} alt={product.name} fetchPriority="high" className="h-full w-full object-contain p-2" />
             ) : (
               <div className="flex h-full items-center justify-center text-slate-400">No image available</div>
             )}
@@ -65,7 +65,7 @@ function ProductDetail({ product }) {
                   onClick={() => setSelectedImage(url)}
                   className={`aspect-square overflow-hidden rounded-lg border-2 ${selectedImage === url ? 'border-teal-700' : 'border-transparent'}`}
                 >
-                  <img src={url} alt="" className="h-full w-full object-contain p-1" />
+                  <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain p-1" />
                 </button>
               ) : (
                 <div key={`empty-${index}`} aria-hidden="true" className="aspect-square" />
@@ -135,7 +135,10 @@ function ProductDetail({ product }) {
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const query = useProduct(id);
+  const query = useProduct(id, {
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: 'always',
+  });
 
   if (query.isPending) return <Spinner label="Loading product..." />;
   if (query.isError) return <QueryError error={query.error} onRetry={query.refetch} />;

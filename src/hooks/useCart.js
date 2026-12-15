@@ -22,7 +22,7 @@ export function useCartCount() {
 
 
 
-function useCartMutation(mutationFn, optimisticUpdate) {
+function useCartMutation(mutationFn, optimisticUpdate, onMutationError) {
   const queryClient = useQueryClient();
   const dispatch = useDispatch();
 
@@ -35,9 +35,10 @@ function useCartMutation(mutationFn, optimisticUpdate) {
       queryClient.setQueryData(queryKeys.cart, optimisticUpdate(previous, variables));
       return { previous };
     },
-    onError: (error, _variables, context) => {
+    onError: (error, variables, context) => {
       if (context?.previous) queryClient.setQueryData(queryKeys.cart, context.previous);
       dispatch(showToast(error.message, 'error'));
+      return onMutationError?.(error, variables, queryClient);
     },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey: queryKeys.cart }) === 1) {
@@ -75,7 +76,9 @@ export function useAddToCart() {
           },
         },
       ];
-    }
+    },
+    (_error, { product }, queryClient) =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(product.id) })
   );
 }
 

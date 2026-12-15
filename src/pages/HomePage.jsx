@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import CategoryShowcase from '../components/CategoryShowcase';
@@ -6,12 +6,12 @@ import MyHeader from '../components/Header';
 import ProductCard from '../components/ProductCard';
 import QueryError from '../components/QueryError';
 import SearchFilterBar from '../components/SearchFilterBar';
-import Spinner from '../components/Spinner';
+import Spinner from '../components/Spinner'; 
 import { useCategories } from '../hooks/useCategories';
 import { useFeaturedProducts, useProducts } from '../hooks/useProducts';
 import { resetFilters } from '../store/actions';
 
-function ProductGrid({ products }) {
+const ProductGrid = memo(function ProductGrid({ products }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {products.map((product) => (
@@ -25,7 +25,7 @@ function ProductGrid({ products }) {
       ))}
     </div>
   );
-}
+});
 
 export default function HomePage() {
   const search = useSelector((state) => state.filters.search);
@@ -93,9 +93,9 @@ export default function HomePage() {
     }
   }, [search, categoryId, sort, requestedPage, searchParams, setSearchParams]);
 
-  const pages = productsQuery.data?.pages ?? [];
-  const products = pages.flatMap((page) => page.items);
-  const lastPage = pages.at(-1);
+  const pages = productsQuery.data?.pages;
+  const products = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
+  const lastPage = pages?.at(-1);
   const isFiltered = Boolean(search.trim() || categoryId);
   const featured = featuredQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
@@ -161,7 +161,13 @@ export default function HomePage() {
           </div>
         ) : (
           <>
-            <div className={productsQuery.isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+            <div
+              className={
+                productsQuery.isFetching && !productsQuery.isFetchingNextPage
+                  ? 'opacity-60 transition-opacity'
+                  : 'transition-opacity'
+              }
+            >
               <ProductGrid products={products} />
             </div>
             {productsQuery.isError && <p role="alert" className="mt-4 text-sm text-red-700">{productsQuery.error.message}</p>}

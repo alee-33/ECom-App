@@ -1,7 +1,10 @@
 import { useDispatch } from 'react-redux';
+import allCategoryImage from '../assets/allCategoryImage.jpeg';
 import { setCategory } from '../store/actions';
 
 function CategoryCard({ category, active, onClick }) {
+  const imageUrl = category.id === '' ? allCategoryImage : category.image_url;
+
   return (
     <button
       type="button"
@@ -12,8 +15,8 @@ function CategoryCard({ category, active, onClick }) {
       }`}
     >
       <div className="aspect-[4/3] bg-slate-100">
-        {category.image_url ? (
-          <img src={category.image_url} alt="" className="h-full w-full object-cover" />
+        {imageUrl ? (
+          <img src={imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
         ) : (
           <div className="h-full w-full bg-slate-200" aria-label="No category image" />
         )}

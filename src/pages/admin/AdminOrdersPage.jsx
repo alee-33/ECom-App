@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import QueryError from '../../components/QueryError';
 import Spinner from '../../components/Spinner';
-import { useAdminOrders, useUpdateOrderStatus } from '../../hooks/useStoreData';
+import { useAdminOrders, useUpdateOrderStatus } from '../../hooks/useAdminStoreData';
 import { formatPrice } from '../../utils/helpers';
 
 const statuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
@@ -34,7 +34,7 @@ export default function AdminOrdersPage() {
               <label className="mt-3 block text-left text-xs font-medium text-slate-600">Status
                 <select
                   value={order.status}
-                  disabled={updateStatus.isPending}
+                  disabled={updateStatus.isPending || order.status === 'cancelled'}
                   onChange={(event) => {
                     setErrorMessage('');
                     updateStatus.mutate({ id: order.id, status: event.target.value }, {
@@ -45,6 +45,11 @@ export default function AdminOrdersPage() {
                 >
                   {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
                 </select>
+                {order.status === 'cancelled' && (
+                  <span className="mt-1 block text-xs font-normal text-slate-500">
+                    Cancelled orders are final; stock has been returned.
+                  </span>
+                )}
               </label>
             </div>
           </div>

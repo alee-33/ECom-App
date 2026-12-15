@@ -5,18 +5,12 @@ import {
   addWishlistItem,
   canReviewProduct,
   createOrder,
-  getAdminDashboard,
-  getAdminOrders,
   getCustomerOrders,
-  getCustomerReview,
-  getCustomers,
   getProductReviews,
   getWishlist,
   removeWishlistItem,
   saveReview,
-  setCustomerBlocked,
   updateCustomerProfile,
-  updateOrderStatus,
 } from '../services/storeService';
 import { showToast } from '../store/actions';
 
@@ -55,14 +49,6 @@ export function useCanReviewProduct(productId, userId) {
   });
 }
 
-export function useCustomerReview(productId, userId) {
-  return useQuery({
-    queryKey: ['customer-review', productId, userId],
-    queryFn: () => getCustomerReview(productId, userId),
-    enabled: Boolean(productId && userId),
-  });
-}
-
 export function useSaveReview(onSaved) {
   const queryClient = useQueryClient();
   const dispatch = useDispatch();
@@ -70,10 +56,7 @@ export function useSaveReview(onSaved) {
     mutationFn: saveReview,
     onSuccess: async (_data, variables) => {
       onSaved?.();
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.reviews(variables.productId) }),
-        queryClient.invalidateQueries({ queryKey: ['customer-review', variables.productId] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.reviews(variables.productId) });
       dispatch(showToast('Your review has been saved.', 'success'));
     },
     onError: (error) => dispatch(showToast(error.message, 'error')),
@@ -82,26 +65,9 @@ export function useSaveReview(onSaved) {
 
 export function useCustomerOrders(userId) {
   return useQuery({
-    queryKey: queryKeys.orders.customer,
+    queryKey: queryKeys.orders.customer(userId),
     queryFn: () => getCustomerOrders(userId),
     enabled: Boolean(userId),
-  });
-}
-
-export function useAdminOrders() {
-  return useQuery({ queryKey: queryKeys.orders.admin, queryFn: getAdminOrders });
-}
-
-export function useUpdateOrderStatus() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, status }) => updateOrderStatus(id, status),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
-      ]);
-    },
   });
 }
 
@@ -122,20 +88,4 @@ export function useCheckout() {
 
 export function useUpdateProfile() {
   return useMutation({ mutationFn: updateCustomerProfile });
-}
-
-export function useCustomers() {
-  return useQuery({ queryKey: queryKeys.customers, queryFn: getCustomers });
-}
-
-export function useSetCustomerBlocked() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, isBlocked }) => setCustomerBlocked(id, isBlocked),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.customers }),
-  });
-}
-
-export function useAdminDashboard() {
-  return useQuery({ queryKey: queryKeys.dashboard, queryFn: getAdminDashboard });
 }

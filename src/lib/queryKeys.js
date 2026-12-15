@@ -12,7 +12,7 @@ export const queryKeys = {
   wishlist: ['wishlist'],
   orders: {
     all: ['orders'],
-    customer: ['orders', 'customer'],
+    customer: (userId) => ['orders', 'customer', userId],
     admin: ['orders', 'admin'],
   },
   reviews: (productId) => ['reviews', productId],

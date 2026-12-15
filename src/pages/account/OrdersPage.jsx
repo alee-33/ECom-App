@@ -48,7 +48,7 @@ export default function OrdersPage() {
           <ul className="space-y-3">
             {(order.order_items ?? []).map((item) => (
               <li key={item.id} className="flex items-center gap-3 text-sm">
-                {item.product_image && <img src={item.product_image} alt="" className="h-12 w-12 rounded object-cover" />}
+                {item.product_image && <img src={item.product_image} alt="" loading="lazy" decoding="async" className="h-12 w-12 rounded object-cover" />}
                 <span className="flex-1">{item.product_name} × {item.quantity}</span>
                 <span>{formatPrice(Number(item.unit_price) * item.quantity)}</span>
               </li>

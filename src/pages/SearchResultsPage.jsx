@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import ProductCard from '../components/ProductCard';
@@ -9,7 +9,7 @@ import { useCategories } from '../hooks/useCategories';
 import { useProducts } from '../hooks/useProducts';
 import { resetFilters } from '../store/actions';
 
-function ProductGrid({ products }) {
+const ProductGrid = memo(function ProductGrid({ products }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {products.map((product) => (
@@ -23,7 +23,7 @@ function ProductGrid({ products }) {
       ))}
     </div>
   );
-}
+}); 
 
 export default function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -42,10 +42,10 @@ export default function SearchResultsPage() {
     isFetchingNextPage,
     isPending,
   } = productsQuery;
-  const pages = productsQuery.data?.pages ?? [];
-  const products = pages.flatMap((page) => page.items);
-  const lastPage = pages.at(-1);
-  const loadedPages = pages.length;
+  const pages = productsQuery.data?.pages;
+  const products = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
+  const lastPage = pages?.at(-1);
+  const loadedPages = pages?.length ?? 0;
 
   useEffect(() => {
     if (
@@ -63,7 +63,7 @@ export default function SearchResultsPage() {
     isPending,
     loadedPages,
     requestedPage,
-  ]);
+  ]); 
 
   useEffect(() => {
     if (
@@ -168,7 +168,13 @@ export default function SearchResultsPage() {
           </div>
         ) : (
           <>
-            <div className={productsQuery.isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+            <div
+              className={
+                productsQuery.isFetching && !productsQuery.isFetchingNextPage
+                  ? 'opacity-60 transition-opacity'
+                  : 'transition-opacity'
+              }
+            >
               <ProductGrid products={products} />
             </div>
             {productsQuery.isError && (

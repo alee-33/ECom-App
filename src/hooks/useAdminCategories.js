@@ -13,8 +13,8 @@ export function useAddCategory() {
 export function useUpdateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, name }) => updateCategory(id, name),
-    onSuccess: async () => {
+    mutationFn: ({ id, name, imageFile }) => updateCategory(id, name, imageFile),
+    onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.categories }),
         queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),

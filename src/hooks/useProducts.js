@@ -16,7 +16,7 @@ export function useProducts(filters) {
     getNextPageParam: (lastPage) => lastPage.nextPage,
     placeholderData: keepPreviousData,
   });
-}
+} 
 
 export function useProductSuggestions(search) {
   const term = search.trim();
@@ -43,8 +43,9 @@ export function useRelatedProducts(product) {
   });
 }
 
-export function useProduct(id) {
+export function useProduct(id, options = {}) {
   return useQuery({
+    ...options,
     queryKey: queryKeys.products.detail(id),
     queryFn: () => getProductById(id),
     enabled: Boolean(id),

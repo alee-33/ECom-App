@@ -15,6 +15,8 @@ export default function CheckoutPage() {
   const checkout = useCheckout();
   const navigate = useNavigate();
   const [formError, setFormError] = useState('');
+  const [cardNumberInput, setCardNumberInput] = useState('');
+  const [expiryInput, setExpiryInput] = useState('');
 
   if (cartQuery.isPending) return <Spinner label="Loading checkout..." />;
   if (cartQuery.isError) return <QueryError error={cartQuery.error} onRetry={cartQuery.refetch} />;
@@ -45,7 +47,7 @@ export default function CheckoutPage() {
     checkout.mutate(
       { shipping, cardLast4: cardNumber.slice(-4) },
       {
-        onSuccess: (orderId) => navigate(`/account/orders?placed=${orderId}`, { replace: true }),
+        onSuccess: () => navigate('/account/orders?placed=1', { replace: true }),
       }
     );
   }
@@ -76,9 +78,15 @@ export default function CheckoutPage() {
           </section>
           <section className="space-y-4 border-t border-slate-200 pt-5">
             <h2 className="text-lg font-semibold">Simulated card payment</h2>
-            <label className="block text-sm font-medium">Card number<input required name="cardNumber" inputMode="numeric" autoComplete="cc-number" maxLength={23} placeholder="4242 4242 4242 4242" className={`${inputClass} mt-1`} /></label>
+            <label className="block text-sm font-medium">Card number<input required name="cardNumber" inputMode="numeric" autoComplete="cc-number" value={cardNumberInput} onChange={(event) => {
+              const digits = event.target.value.replace(/\D/g, '').slice(0, 19);
+              setCardNumberInput(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
+            }} maxLength={23} placeholder="4242 4242 4242 4242" className={`${inputClass} mt-1`} /></label>
             <div className="grid grid-cols-2 gap-4">
-              <label className="block text-sm font-medium">Expiry (MM/YY)<input required name="expiry" autoComplete="cc-exp" placeholder="MM/YY" className={`${inputClass} mt-1`} /></label>
+              <label className="block text-sm font-medium">Expiry (MM/YY)<input required name="expiry" inputMode="numeric" autoComplete="cc-exp" value={expiryInput} onChange={(event) => {
+                const digits = event.target.value.replace(/\D/g, '').slice(0, 4);
+                setExpiryInput(digits.length === 2 ? `${digits}/` : digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+              }} maxLength={5} placeholder="MM/YY" className={`${inputClass} mt-1`} /></label>
               <label className="block text-sm font-medium">Security code<input required name="cvv" inputMode="numeric" autoComplete="cc-csc" maxLength={4} className={`${inputClass} mt-1`} /></label>
             </div>
             <p className="text-xs text-slate-500">Any valid-looking card details are accepted for this demo. Do not enter real card information.</p>

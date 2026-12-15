@@ -41,17 +41,6 @@ export async function getProductReviews(productId) {
   return { items: data, average };
 }
 
-export async function getCustomerReview(productId, userId) {
-  const { data, error } = await supabase
-    .from('reviews')
-    .select('id, rating, comment')
-    .eq('product_id', productId)
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data;
-}
-
 export async function canReviewProduct(productId, userId) {
   const { data: orders, error: orderError } = await supabase
     .from('orders')
@@ -71,19 +60,30 @@ export async function canReviewProduct(productId, userId) {
   return data.length > 0;
 }
 
-export async function saveReview({ productId, userId, authorName, rating, comment }) {
+export async function saveReview({ reviewId, productId, userId, authorName, rating, comment }) {
+  const review = {
+    author_name: authorName || 'Customer',
+    rating,
+    comment: comment.trim() || null,
+  };
+
+  if (reviewId) {
+    const { data, error } = await supabase
+      .from('reviews')
+      .update(review)
+      .eq('id', reviewId)
+      .eq('product_id', productId)
+      .eq('user_id', userId)
+      .select('id')
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('Review not found or you do not have permission to edit it.');
+    return data;
+  }
+
   const { error } = await supabase
     .from('reviews')
-    .upsert(
-      {
-        product_id: productId,
-        user_id: userId,
-        author_name: authorName || 'Customer',
-        rating,
-        comment: comment.trim() || null,
-      },
-      { onConflict: 'product_id,user_id' }
-    );
+    .insert({ ...review, product_id: productId, user_id: userId });
   if (error) throw new Error(error.message);
 }
 
@@ -166,13 +166,11 @@ export async function getAdminOrders() {
 }
 
 export async function updateOrderStatus(id, status) {
-  const { data, error } = await supabase
-    .from('orders')
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select('id');
+  const { error } = await supabase.rpc('admin_update_order_status', {
+    p_order_id: id,
+    p_status: status,
+  });
   if (error) throw new Error(error.message);
-  if (!data.length) throw new Error('Order not found or you do not have permission to update it.');
 }
 
 export async function getCustomers() {

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import QueryError from '../../components/QueryError';
 import Spinner from '../../components/Spinner';
-import { useAdminDashboard } from '../../hooks/useStoreData';
+import { useAdminDashboard } from '../../hooks/useAdminStoreData';
 import { formatPrice } from '../../utils/helpers';
 
 export default function AdminDashboardPage() {

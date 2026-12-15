@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import QueryError from '../../components/QueryError';
 import Spinner from '../../components/Spinner';
-import { useCustomers, useSetCustomerBlocked } from '../../hooks/useStoreData';
+import { useCustomers, useSetCustomerBlocked } from '../../hooks/useAdminStoreData';
 
 export default function AdminCustomersPage() {
   const query = useCustomers();

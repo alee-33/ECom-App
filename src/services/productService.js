@@ -44,7 +44,7 @@ export async function getProductsPage({
   if (error) throw new Error(error.message);
 
   const total = count ?? 0;
-  return {
+  return { 
     items: data,
     count: total,
     nextPage: to + 1 < total ? page + 1 : undefined,

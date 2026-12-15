@@ -41,7 +41,7 @@ export default function CartPage() {
               <div key={item.product_id} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row">
                 <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                   {product.images?.[0] ? (
-                    <img src={product.images[0]} alt={product.name} className="h-full w-full object-cover" />
+                    <img src={product.images[0]} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                   ) : <div className="flex h-full items-center justify-center text-xs text-slate-400">No image</div>}
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-3">

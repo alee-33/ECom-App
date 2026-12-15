@@ -26,7 +26,7 @@ function ExistingImages({ images }) {
           return (
             <label key={url} className="block cursor-pointer text-xs">
               <div className="relative">
-                <img src={url} alt="" className={`aspect-square w-full rounded border border-slate-200 object-cover ${isRemoved ? 'opacity-40' : ''}`} />
+                <img src={url} alt="" loading="lazy" decoding="async" className={`aspect-square w-full rounded border border-slate-200 object-cover ${isRemoved ? 'opacity-40' : ''}`} />
                 {url === mainUrl && <span className="absolute left-1 top-1 rounded bg-teal-700 px-1.5 py-0.5 text-[10px] font-medium text-white">Main</span>}
               </div>
               <span className="mt-1 flex items-center gap-1">

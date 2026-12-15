@@ -27,7 +27,7 @@ export default function WishlistPage() {
           {items.map(({ product_id: productId, products: product }) => (
             <article key={productId} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
               <Link to={`/products/${productId}`} className="block">
-                {product?.images?.[0] ? <img src={product.images[0]} alt={product.name} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-sm text-slate-500">No image</div>}
+                {product?.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" decoding="async" className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-sm text-slate-500">No image</div>}
                 <div className="p-4"><h2 className="font-medium">{product?.name ?? 'Product unavailable'}</h2>{product && <p className="mt-1 font-semibold text-teal-700">{formatPrice(product.price)}</p>}</div>
               </Link>
               <div className="px-4 pb-4">

@@ -28,12 +28,11 @@ A React storefront backed only by Supabase. It includes public product browsing,
 3. Configure Supabase:
 
    - In **Authentication → Sign In / Providers**, enable anonymous sign-ins for guest carts.
-   - Run [`supabase/schema.sql`](./supabase/schema.sql), then [`supabase/policies.sql`](./supabase/policies.sql), in the Supabase SQL Editor. The scripts create the required tables, buckets, grants, and row-level security policies. The schema script is safe to re-run and designed to preserve existing products/categories.
-   - Create the admin user in **Authentication → Users** and mark it confirmed. Then set that user's `profiles.role` to `admin` in the SQL Editor. Admin registration is intentionally not exposed in the app.
-   - Run [`supabase/checkout.sql`](./supabase/checkout.sql) in the SQL Editor. It installs the atomic `checkout_order` RPC required by the app. It checks the signed-in customer and stock, creates the order and item snapshots, decrements inventory, and clears that customer's cart in one transaction. Do not grant direct customer inserts on `orders` or `order_items`.
+   - Run [`supabase/setup.sql`](./supabase/setup.sql) in the Supabase SQL Editor. It creates the tables, buckets, grants, row-level security policies, and database functions. Use this consolidated script rather than the older separate SQL files.
+   - Create the admin user in **Authentication → Users** and mark it confirmed. Then promote its profile using the SQL in [`READme.txt`](./READme.txt). Admin registration is intentionally not exposed in the app.
    - In **Authentication → URL Configuration**, add your local URL (for example `http://localhost:5173`) and the `/auth/callback` redirect URL.
 
-   The database policies—not React route guards—are the security boundary. Do not restore the permissive development policies after applying `policies.sql`.
+   The database policies—not React route guards—are the security boundary. Do not restore permissive development policies after applying `setup.sql`.
 
 4. Start the development server:
 
@@ -55,8 +54,9 @@ A React storefront backed only by Supabase. It includes public product browsing,
 - Guest carts are stored in `cart_items` under Supabase anonymous-auth user IDs and merge into a customer's cart when they sign in.
 - Checkout is simulated. The card number, expiry, and security code are validated in the browser only; the app sends only the last four digits to the RPC. Do not enter real card details.
 - Inventory is decremented within the checkout transaction. If stock changed since the cart was loaded, checkout fails and the cart remains available to retry.
-- Reviews are unique per customer/product and the database policy enforces that the customer previously purchased the product.
-- Admin functions require `profiles.role = 'admin'`. Customer blocking is enforced by policies and the checkout RPC in addition to the UI.
+- Customers can post multiple reviews for the same product and edit their own reviews. The database policy requires a non-cancelled purchase.
+- Admin functions require `profiles.role = 'admin'`. Admins are redirected to the admin panel; customer blocking is enforced by policies and the checkout RPC in addition to the UI.
+- See [`READme.txt`](./READme.txt) for the feature guide and application behavior.
 
 ## Production setup
 

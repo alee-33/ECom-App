@@ -1,13 +1,14 @@
+import { memo } from 'react';
 import { formatPrice } from '../utils/helpers';
 
-export default function ProductCard({ product, footer }) {
+function ProductCard({ product, footer }) {
   const images = product.images ?? [];
 
   return (
     <article className="h-full overflow-hidden rounded-lg border border-slate-200 bg-white">
       <div className="relative aspect-square bg-slate-100">
         {images[0] ? (
-          <img src={images[0]} alt={product.name} className="h-full w-full object-contain p-2" />
+          <img src={images[0]} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-contain p-2" />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-slate-400">
             No image available
@@ -26,6 +27,8 @@ export default function ProductCard({ product, footer }) {
               <img
                 src={image}
                 alt={`${product.name} thumbnail ${index + 2}`}
+                loading="lazy"
+                decoding="async"
                 className="h-10 w-10 rounded object-contain"
               />
             )}
@@ -40,3 +43,5 @@ export default function ProductCard({ product, footer }) {
     </article>
   );
 }
+
+export default memo(ProductCard);

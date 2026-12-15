@@ -16,14 +16,20 @@ export default function AdminCategoriesPage() {
   const [validationError, setValidationError] = useState('');
   const [editingId, setEditingId] = useState('');
   const [editingName, setEditingName] = useState('');
+  const [editingImageFile, setEditingImageFile] = useState(null);
+  const [editingImagePreviewUrl, setEditingImagePreviewUrl] = useState('');
   const [editError, setEditError] = useState('');
+  const [editImageError, setEditImageError] = useState('');
   const formRef = useRef(null);
   const imageInputRef = useRef(null);
   const previewUrlRef = useRef(null);
+  const editImageInputRef = useRef(null);
+  const editingImagePreviewUrlRef = useRef(null);
 
   useEffect(() => {
     return () => {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      if (editingImagePreviewUrlRef.current) URL.revokeObjectURL(editingImagePreviewUrlRef.current);
     };
   }, []);
 
@@ -53,6 +59,42 @@ export default function AdminCategoriesPage() {
     }
   }
 
+  function clearEditingImage() {
+    if (editingImagePreviewUrlRef.current) URL.revokeObjectURL(editingImagePreviewUrlRef.current);
+    editingImagePreviewUrlRef.current = null;
+    setEditingImageFile(null);
+    setEditingImagePreviewUrl('');
+    setEditImageError('');
+    if (editImageInputRef.current) editImageInputRef.current.value = '';
+  }
+
+  function handleEditImageChange(event) {
+    const selected = event.target.files?.[0] ?? null;
+    if (!selected) return;
+
+    clearEditingImage();
+    if (!selected.type.startsWith('image/')) {
+      setEditImageError('Choose a valid image file.');
+      event.target.value = '';
+      return;
+    }
+    if (selected.size === 0) {
+      setEditImageError('Choose a non-empty image file.');
+      event.target.value = '';
+      return;
+    }
+    if (selected.size > MAX_IMAGE_SIZE) {
+      setEditImageError('The image must be 5 MB or smaller.');
+      event.target.value = '';
+      return;
+    }
+
+    const url = URL.createObjectURL(selected);
+    editingImagePreviewUrlRef.current = url;
+    setEditingImageFile(selected);
+    setEditingImagePreviewUrl(url);
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
     setValidationError('');
@@ -76,18 +118,28 @@ export default function AdminCategoriesPage() {
   }
 
   function startEditing(category) {
+    clearEditingImage();
     setEditingId(category.id);
     setEditingName(category.name);
     setEditError('');
   }
 
-  function saveCategoryName(event, id) {
+  function cancelEditing() {
+    clearEditingImage();
+    setEditingId('');
+    setEditingName('');
+    setEditError('');
+  }
+
+  function saveCategory(event, id) {
     event.preventDefault();
+    if (editImageError) return;
     setEditError('');
     updateMutation.mutate(
-      { id, name: editingName },
+      { id, name: editingName, imageFile: editingImageFile },
       {
         onSuccess: () => {
+          clearEditingImage();
           setEditingId('');
           setEditingName('');
         },
@@ -158,10 +210,10 @@ export default function AdminCategoriesPage() {
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {categoriesQuery.data.map((category) => (
               <li key={category.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                {category.image_url ? <img src={category.image_url} alt="" className="aspect-[4/3] w-full object-cover" /> : <div className="aspect-[4/3] bg-slate-100" />}
+                {category.image_url ? <img src={category.image_url} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" /> : <div className="aspect-[4/3] bg-slate-100" />}
                 <div className="p-3">
                   {editingId === category.id ? (
-                    <form onSubmit={(event) => saveCategoryName(event, category.id)} className="space-y-2">
+                    <form onSubmit={(event) => saveCategory(event, category.id)} className="space-y-3">
                       <label htmlFor={`edit-category-${category.id}`} className="block text-xs font-medium">Category name</label>
                       <input
                         id={`edit-category-${category.id}`}
@@ -170,12 +222,47 @@ export default function AdminCategoriesPage() {
                         required
                         className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
                       />
+                      <div className="flex items-center gap-3">
+                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-50">
+                          {editingImagePreviewUrl || category.image_url ? (
+                            <img
+                              src={editingImagePreviewUrl || category.image_url}
+                              alt={`Preview of ${category.name}`}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center px-1 text-center text-[10px] text-slate-400">No image</div>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <input
+                            ref={editImageInputRef}
+                            id={`edit-category-image-${category.id}`}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleEditImageChange}
+                            className="sr-only"
+                            aria-label={`Choose a replacement image for ${category.name}`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => editImageInputRef.current?.click()}
+                            className="rounded border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50"
+                          >
+                            Change image
+                          </button>
+                          <p className="mt-1 truncate text-xs text-slate-500">
+                            {editingImageFile?.name ?? 'Keep current image'}
+                          </p>
+                        </div>
+                      </div>
                       {editError && <p role="alert" className="text-xs text-red-700">{editError}</p>}
+                      {editImageError && <p role="alert" className="text-xs text-red-700">{editImageError}</p>}
                       <div className="flex gap-2">
-                        <button type="submit" disabled={updateMutation.isPending} className="rounded bg-teal-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60">
-                          {updateMutation.isPending ? 'Saving...' : 'Save name'}
+                        <button type="submit" disabled={updateMutation.isPending || Boolean(editImageError)} className="rounded bg-teal-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60">
+                          {updateMutation.isPending ? 'Saving...' : 'Save changes'}
                         </button>
-                        <button type="button" onClick={() => setEditingId('')} className="rounded border border-slate-300 px-3 py-1.5 text-xs">Cancel</button>
+                        <button type="button" onClick={cancelEditing} className="rounded border border-slate-300 px-3 py-1.5 text-xs">Cancel</button>
                       </div>
                     </form>
                   ) : (
@@ -183,7 +270,7 @@ export default function AdminCategoriesPage() {
                       <p className="font-medium">{category.name}</p>
                       <p className="text-xs text-slate-500">{category.slug}</p>
                       <button type="button" onClick={() => startEditing(category)} className="mt-2 text-xs font-medium text-teal-700 hover:underline">
-                        Edit name
+                        Edit category
                       </button>
                     </>
                   )}
