@@ -7,7 +7,7 @@ export default function AdminRoute() {
   const status = useSelector((state) => state.auth.status);
   const location = useLocation();
 
-  if (status === 'loading') return <Spinner />;
+  if (status === 'loading' || status === 'loggingOut') return <Spinner />;
   if (status === 'guest') {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }

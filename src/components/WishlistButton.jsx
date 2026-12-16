@@ -1,15 +1,27 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useWishlist, useWishlistMutation } from '../hooks/useStoreData';
 
 export default function WishlistButton({ productId }) {
   const { status, user } = useSelector((state) => state.auth);
+  const location = useLocation();
   const wishlistQuery = useWishlist(user?.id);
   const mutation = useWishlistMutation();
   const saved = (wishlistQuery.data ?? []).some((item) => item.product_id === productId);
 
   if (status === 'guest') {
-    return <Link to="/login" state={{ from: { pathname: `/products/${productId}` } }} className="text-sm font-medium text-teal-700 hover:underline">Log in to save</Link>;
+    return (
+      <Link
+        to="/login"
+        state={{
+          from: `${location.pathname}${location.search}${location.hash}`,
+          cameByLink: true,
+        }}
+        className="text-sm font-medium text-teal-700 hover:underline"
+      >
+        Add to wishlist
+      </Link>
+    );
   }
   if (status !== 'customer') return null;
 

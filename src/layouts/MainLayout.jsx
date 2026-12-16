@@ -1,12 +1,14 @@
 
 import { Suspense } from 'react';
 import { Link, Outlet } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import ToastContainer from '../components/ToastContainer';
 import Spinner from '../components/Spinner';
 import UserMenu from '../components/UserMenu';
 import { useCartCount } from '../hooks/useCart';
 
 export default function MainLayout() {
+  const resetKey = useSelector((state) => state.ui.resetKey);
   const { data: totalItems = 0 } = useCartCount();
 
   return (
@@ -32,7 +34,7 @@ export default function MainLayout() {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Suspense fallback={<Spinner />}>
-          <Outlet />
+          <Outlet key={resetKey} />
         </Suspense>
       </main>
     </div>

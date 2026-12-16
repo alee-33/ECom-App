@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import Spinner from '../components/Spinner';
 import ToastContainer from '../components/ToastContainer';
 import UserMenu from '../components/UserMenu';
@@ -14,6 +15,8 @@ const links = [
 ];
 
 export default function AdminLayout() {
+  const resetKey = useSelector((state) => state.ui.resetKey);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <ToastContainer />
@@ -44,7 +47,7 @@ export default function AdminLayout() {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Suspense fallback={<Spinner />}>
-          <Outlet />
+          <Outlet key={resetKey} />
         </Suspense>
       </main>
     </div>

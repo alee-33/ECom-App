@@ -9,15 +9,18 @@ export function useCartItems(options = {}) {
     queryKey: queryKeys.cart,
     queryFn: getCartItems,
     ...options,
+    refetchOnWindowFocus: false,
   });
 }
 
 export function useCartCount() {
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.cart,
     queryFn: getCartItems,
-    select: (items = []) => items.reduce((total, item) => total + item.quantity, 0),
+    select: (items) => (items ?? []).reduce((total, item) => total + item.quantity, 0),
+    refetchOnWindowFocus: false,
   });
+  return { ...query, data: query.data ?? 0 };
 }
 
 

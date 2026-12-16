@@ -23,7 +23,8 @@ FEATURES
 
 Storefront
 - Browse featured and all products, with category, search, and price sorting filters.
-- Load products in pages of 12. Search suggestions appear after two characters.
+- Browse products in numbered pages of 12. Search, category, sort, and page are reflected in the URL; changing pages replaces the current history entry.
+- Search suggestions appear while the search field is focused and contains at least two characters. Selecting a suggestion opens that product's detail page.
 - Open product details, view product images, see related products, add to cart, and save to a wishlist.
 - Category selection uses category IDs; an empty ID means all categories.
 
@@ -49,6 +50,8 @@ Admin
 - Admins are redirected to the admin panel on app start and cannot browse the storefront while signed in as admin.
 - The dashboard shows order, revenue, and top-product summaries.
 - Admins can add categories, edit category names and images, manage product details and images, feature or unfeature products, and delete products individually or in bulk.
+- Admin product listings use numbered pages of 12 and URL-backed search, category, sort, stock, featured, and product filters. Bulk feature, unfeature, and delete actions apply only to products on the current page.
+- If image cleanup fails after a product update or deletion succeeds, the catalog operation remains successful and the cleanup failure is logged.
 - Admins can review customer information, block or unblock customer accounts, and update order statuses. Cancelling an order restores its remaining product stock; cancelled orders cannot be reopened.
 
 DATA AND ACCESS

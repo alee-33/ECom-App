@@ -1,6 +1,11 @@
 export const SET_SEARCH = 'filters/setSearch';
 export const SET_CATEGORY = 'filters/setCategory';
 export const SET_SORT = 'filters/setSort';
+export const SET_PAGE = 'filters/setPage';
 export const RESET_FILTERS = 'filters/reset';
+export const HYDRATE_FILTERS = 'filters/hydrate';
+export const RESET_APP = 'app/reset';
+export const SET_LOGGING_OUT = 'auth/setLoggingOut';
+export const RESTORE_AUTH_STATE = 'auth/restore';
 export const SHOW_TOAST = 'ui/showToast';
 export const REMOVE_TOAST = 'ui/removeToast';

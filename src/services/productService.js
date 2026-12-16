@@ -16,15 +16,34 @@ export async function getCategories() {
   return data;
 }
 
+function orderProducts(query, sort) {
+  if (sort === 'oldest') query = query.order('created_at', { ascending: true });
+  else if (sort === 'price_asc') query = query.order('price', { ascending: true });
+  else if (sort === 'price_desc') query = query.order('price', { ascending: false });
+  else if (sort === 'name_asc') query = query.order('name', { ascending: true });
+  else if (sort === 'stock_asc') query = query.order('stock', { ascending: true });
+  else query = query.order('created_at', { ascending: false });
+  return query.order('id', { ascending: true });
+}
+
+async function fetchProductsPage(query, page, signal) {
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+  query = query.range(from, to);
+  if (signal) query = query.abortSignal(signal);
+
+  const { data, count, error } = await query;
+  if (error) throw new Error(error.message);
+  return { items: data ?? [], count: count ?? 0 };
+}
+
 export async function getProductsPage({
   search = '',
   categoryId = '',
   sort = 'newest',
-  page = 0,
+  page = 1,
   signal,
 } = {}) {
-  const from = page * PAGE_SIZE;
-  const to = from + PAGE_SIZE - 1;
   let query = supabase
     .from('products')
     .select('*, categories(name)', { count: 'exact' });
@@ -32,23 +51,38 @@ export async function getProductsPage({
   const term = search.trim();
   if (term) query = query.ilike('name', `%${escapeLike(term)}%`);
   if (categoryId) query = query.eq('category_id', categoryId);
+  query = orderProducts(query, sort);
 
-  if (sort === 'price_asc') query = query.order('price', { ascending: true });
-  else if (sort === 'price_desc') query = query.order('price', { ascending: false });
-  else query = query.order('created_at', { ascending: false });
+  return fetchProductsPage(query, page, signal);
+}
 
-  query = query.order('id', { ascending: true }).range(from, to);
-  if (signal) query = query.abortSignal(signal);
+export async function getAdminProductsPage({
+  search = '',
+  categoryId = '',
+  sort = 'newest',
+  stock = 'all',
+  featured = 'all',
+  productId = '',
+  page = 1,
+  signal,
+} = {}) {
+  let query = supabase
+    .from('products')
+    .select('*, categories(name)', { count: 'exact' });
 
-  const { data, count, error } = await query;
-  if (error) throw new Error(error.message);
+  if (productId) {
+    query = query.eq('id', productId);
+  } else {
+    const term = search.trim();
+    if (term) query = query.ilike('name', `%${escapeLike(term)}%`);
+    if (categoryId) query = query.eq('category_id', categoryId);
+    if (stock === 'out') query = query.eq('stock', 0);
+    else if (stock === 'low') query = query.gte('stock', 1).lte('stock', 5);
+    if (featured === 'only') query = query.eq('is_featured', true);
+  }
 
-  const total = count ?? 0;
-  return { 
-    items: data,
-    count: total,
-    nextPage: to + 1 < total ? page + 1 : undefined,
-  };
+  query = orderProducts(query, sort);
+  return fetchProductsPage(query, page, signal);
 }
 
 export async function getProductSuggestions(search, { signal } = {}) {
@@ -60,7 +94,7 @@ export async function getProductSuggestions(search, { signal } = {}) {
     .select('id, name')
     .ilike('name', `%${escapeLike(term)}%`)
     .order('name')
-    .limit(4);
+    .limit(5);
 
   if (signal) query = query.abortSignal(signal);
 
@@ -81,16 +115,6 @@ export async function getFeaturedProducts(limit = 8) {
   return data;
 }
 
-
-export async function getProducts() {
-  const { data, error } = await supabase
-    .from('products')
-    .select('*, categories(name)')
-    .order('created_at', { ascending: false });
-
-  if (error) throw new Error(error.message);
-  return data;
-}
 
 export async function getProductById(id) {
   const { data, error } = await supabase

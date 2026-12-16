@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addProduct,
   deleteProduct,
@@ -6,11 +6,20 @@ import {
   setProductsFeatured,
   updateProduct,
 } from '../services/adminService';
-import { getProducts } from '../services/productService';
+import { getAdminProductsPage, PAGE_SIZE } from '../services/productService';
 import { queryKeys } from '../lib/queryKeys';
 
-export function useAdminProducts() {
-  return useQuery({ queryKey: queryKeys.products.admin, queryFn: getProducts });
+export { PAGE_SIZE };
+
+export function useAdminProductsPage(filters) {
+  return useQuery({
+    queryKey: ['products', 'admin', { ...filters, page: filters.page }],
+    queryFn: async ({ signal }) => ({
+      ...(await getAdminProductsPage({ ...filters, signal })),
+      page: filters.page,
+    }),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useSaveProduct() {
@@ -18,7 +27,7 @@ export function useSaveProduct() {
   return useMutation({
     mutationFn: ({ id, fields, files, removeUrls }) =>
       id ? updateProduct(id, fields, files, removeUrls) : addProduct(fields, files),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
   });
 }
 
@@ -26,17 +35,6 @@ export function useDeleteProduct() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteProduct,
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.products.admin });
-      const previous = queryClient.getQueryData(queryKeys.products.admin);
-      queryClient.setQueryData(queryKeys.products.admin, (items = []) =>
-        items.filter((product) => product.id !== id)
-      );
-      return { previous };
-    },
-    onError: (_error, _id, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKeys.products.admin, context.previous);
-    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
   });
 }
@@ -45,9 +43,19 @@ export function useBulkProductAction() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ ids, action }) => {
+      if (ids.length > PAGE_SIZE) throw new Error(`Select no more than ${PAGE_SIZE} products.`);
       if (action === 'delete') return deleteProducts(ids);
       return setProductsFeatured(ids, action === 'feature');
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+    onSuccess: (_data, { action }) => {
+      if (action !== 'delete') {
+        return queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+      }
+    },
+    onSettled: (_data, _error, { action }) => {
+      if (action === 'delete') {
+        return queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+      }
+    },
   });
 }

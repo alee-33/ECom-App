@@ -1,3 +1,5 @@
+import { RESTORE_AUTH_STATE, SET_LOGGING_OUT } from './actionTypes';
+
 const SET_USER = 'auth/setUser';
 const SET_GUEST = 'auth/setGuest';
 const SET_BLOCKED = 'auth/setBlocked';
@@ -28,6 +30,10 @@ export function setBlocked() {
  
 export function authReducer(state = initialState, action) {
   switch (action.type) {
+    case SET_LOGGING_OUT:
+      return { ...state, status: 'loggingOut' };
+    case RESTORE_AUTH_STATE:
+      return action.payload;
     case SET_USER:
       return {
         status: action.payload.profile.role === 'admin' ? 'admin' : 'customer',

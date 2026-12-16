@@ -6,7 +6,6 @@ export const queryKeys = {
     suggestions: (search) => ['products', 'suggestions', search],
     featured: ['products', 'featured'],
     detail: (id) => ['products', 'detail', id],
-    admin: ['products', 'admin'],
   },
   cart: ['cart'],
   wishlist: ['wishlist'],

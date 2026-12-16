@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import Spinner from '../../components/Spinner';
 
 const links = [
@@ -9,6 +10,8 @@ const links = [
 ];
 
 export default function AccountLayout() {
+  const resetKey = useSelector((state) => state.ui.resetKey);
+
   return (
     <div className="space-y-6">
       <nav aria-label="Customer account" className="flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-2">
@@ -19,7 +22,7 @@ export default function AccountLayout() {
         ))}
       </nav>
       <Suspense fallback={<Spinner />}>
-        <Outlet />
+        <Outlet key={resetKey} />
       </Suspense>
     </div>
   );

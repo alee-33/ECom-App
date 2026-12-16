@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   useCanReviewProduct,
@@ -15,6 +15,7 @@ function Stars({ rating }) {
 
 export default function ReviewSection({ productId }) {
   const { status, user, profile } = useSelector((state) => state.auth);
+  const location = useLocation();
   const reviewsQuery = useProductReviews(productId);
   const canReviewQuery = useCanReviewProduct(productId, user?.id);
   const [rating, setRating] = useState('');
@@ -69,7 +70,19 @@ export default function ReviewSection({ productId }) {
       </div>
 
       {status === 'guest' ? (
-        <p className="text-sm text-slate-600"><Link to="/login" state={{ from: { pathname: `/products/${productId}` } }} className="font-medium text-teal-700 underline">Log in</Link> to review a product you have purchased.</p>
+        <p className="text-sm text-slate-600">
+          <Link
+            to="/login"
+            state={{
+              from: `${location.pathname}${location.search}${location.hash}`,
+              cameByLink: true,
+            }}
+            className="font-medium text-teal-700 underline"
+          >
+            Log in
+          </Link>{' '}
+          to review a product you have purchased.
+        </p>
       ) : status === 'customer' && (canReviewQuery.data || editingReviewId) ? (
         <form onSubmit={submitReview} className="space-y-3 rounded bg-slate-50 p-4">
           <h3 className="font-medium">{editingReviewId ? 'Edit your review' : 'Write a review'}</h3>

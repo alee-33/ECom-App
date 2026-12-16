@@ -19,6 +19,7 @@ export function useWishlist(userId) {
     queryKey: queryKeys.wishlist,
     queryFn: () => getWishlist(userId),
     enabled: Boolean(userId),
+    refetchOnWindowFocus: false,
   });
 }
 

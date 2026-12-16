@@ -1,6 +1,4 @@
-import { useDispatch } from 'react-redux';
 import allCategoryImage from '../assets/allCategoryImage.jpeg';
-import { setCategory } from '../store/actions';
 
 function CategoryCard({ category, active, onClick }) {
   const imageUrl = category.id === '' ? allCategoryImage : category.image_url;
@@ -26,9 +24,7 @@ function CategoryCard({ category, active, onClick }) {
   );
 }
 
-export default function CategoryShowcase({ categories = [], categoryId }) {
-  const dispatch = useDispatch();
-
+export default function CategoryShowcase({ categories = [], categoryId, onCategoryChange }) {
   return (
     <section>
       <div className="mb-4">
@@ -39,14 +35,14 @@ export default function CategoryShowcase({ categories = [], categoryId }) {
         <CategoryCard
           category={{ id: '', name: 'All', image_url: null }}
           active={!categoryId}
-          onClick={() => dispatch(setCategory(''))}
+          onClick={() => onCategoryChange?.('')}
         />
         {categories.map((category) => (
           <CategoryCard
             key={category.id}
             category={category}
             active={categoryId === category.id}
-            onClick={() => dispatch(setCategory(category.id))}
+            onClick={() => onCategoryChange?.(category.id)}
           />
         ))}
       </div>

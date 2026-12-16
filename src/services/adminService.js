@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { PAGE_SIZE } from './productService';
 
 const BUCKET = 'product-images';
 const CATEGORY_BUCKET = 'category-images';
@@ -126,7 +127,11 @@ export async function addProduct(product, files) {
     .insert({ id, ...product, images: urls });
 
   if (error) {
-    await removeImages(paths); 
+    try {
+      await removeImages(paths);
+    } catch (cleanupError) {
+      console.warn('Product insert failed and uploaded image cleanup failed:', cleanupError);
+    }
     throw new Error(error.message);
   }
 }
@@ -153,11 +158,19 @@ export async function updateProduct(id, product, newFiles, removeUrls) {
     .select('id');
 
   if (error || !data || data.length === 0) {
-    await removeImages(paths);
+    try {
+      await removeImages(paths);
+    } catch (cleanupError) {
+      console.warn('Product update failed and uploaded image cleanup failed:', cleanupError);
+    }
     throw new Error(error ? error.message : 'Could not update this product.');
   }
 
-  await removeImagesByUrl(removed);
+  try {
+    await removeImagesByUrl(removed);
+  } catch (cleanupError) {
+    console.warn('Product was updated, but replaced images could not be removed:', cleanupError);
+  }
 }
 
 export async function deleteProduct(id) {
@@ -180,7 +193,11 @@ export async function deleteProduct(id) {
     throw new Error('Product not found, or you do not have permission to delete it.');
   }
 
-  await removeImagesByUrl(product?.images ?? []);
+  try {
+    await removeImagesByUrl(product?.images ?? []);
+  } catch (cleanupError) {
+    console.warn('Product was deleted, but its images could not be removed:', cleanupError);
+  }
 }
 
 export async function setProductsFeatured(ids, isFeatured) {
@@ -191,18 +208,22 @@ export async function setProductsFeatured(ids, isFeatured) {
     .in('id', ids)
     .select('id');
   if (error) throw new Error(error.message);
-  if (data.length !== ids.length) {
+  if ((data?.length ?? 0) !== ids.length) {
     throw new Error('Some selected products could not be updated.');
   }
 }
 
 export async function deleteProducts(ids) {
   if (!ids.length) return;
+  if (ids.length > PAGE_SIZE) throw new Error(`Select no more than ${PAGE_SIZE} products.`);
   const { data: products, error: readError } = await supabase
     .from('products')
     .select('id, images')
     .in('id', ids);
   if (readError) throw new Error(readError.message);
+  if ((products?.length ?? 0) !== ids.length) {
+    throw new Error('Some selected products could not be read before deletion.');
+  }
 
   const { data: deleted, error } = await supabase
     .from('products')
@@ -210,10 +231,16 @@ export async function deleteProducts(ids) {
     .in('id', ids)
     .select('id');
   if (error) throw new Error(error.message);
-  if (deleted.length !== ids.length) {
+  const deletedIds = new Set((deleted ?? []).map((product) => product.id));
+  const deletedProducts = (products ?? []).filter((product) => deletedIds.has(product.id));
+  try {
+    await removeImagesByUrl(deletedProducts.flatMap((product) => product.images ?? []));
+  } catch (cleanupError) {
+    console.warn('Products were deleted, but their images could not be removed:', cleanupError);
+  }
+  if (deletedIds.size !== ids.length) {
     throw new Error('Some selected products could not be deleted.');
   }
-  await removeImagesByUrl(products.flatMap((product) => product.images ?? []));
 }
 
 async function uploadImages(productId, files) {
@@ -226,7 +253,11 @@ async function uploadImages(productId, files) {
 
     const { error } = await supabase.storage.from(BUCKET).upload(path, file);
     if (error) {
-      await removeImages(paths); 
+      try {
+        await removeImages(paths);
+      } catch (cleanupError) {
+        console.warn('Product image upload failed and uploaded image cleanup failed:', cleanupError);
+      }
       throw new Error(`Image upload failed: ${error.message}`);
     }
 
@@ -238,7 +269,9 @@ async function uploadImages(productId, files) {
 }
 
 async function removeImages(paths) {
-  if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  if (error) throw new Error(`Could not remove product images: ${error.message}`);
 }
 
 

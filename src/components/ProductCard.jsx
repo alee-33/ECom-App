@@ -44,4 +44,17 @@ function ProductCard({ product, footer }) {
   );
 }
 
-export default memo(ProductCard);
+function areProductCardsEqual(previous, next) {
+  const previousImages = previous.product.images ?? [];
+  const nextImages = next.product.images ?? [];
+
+  return previous.footer === next.footer
+    && previous.product.id === next.product.id
+    && previous.product.name === next.product.name
+    && previous.product.price === next.product.price
+    && previous.product.is_featured === next.product.is_featured
+    && previousImages.length === nextImages.length
+    && previousImages.every((image, index) => image === nextImages[index]);
+}
+
+export default memo(ProductCard, areProductCardsEqual);

@@ -1,123 +1,58 @@
-import { memo, useEffect, useMemo } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import ProductCard from '../components/ProductCard';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import Pagination from '../components/Pagination';
+import ProductGrid from '../components/ProductGrid';
 import QueryError from '../components/QueryError';
 import SearchFilterBar from '../components/SearchFilterBar';
 import Spinner from '../components/Spinner';
 import { useCategories } from '../hooks/useCategories';
-import { useProducts } from '../hooks/useProducts';
-import { resetFilters } from '../store/actions';
-
-const ProductGrid = memo(function ProductGrid({ products }) {
-  return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {products.map((product) => (
-        <Link
-          key={product.id}
-          to={`/products/${product.id}`}
-          className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
-        >
-          <ProductCard product={product} />
-        </Link>
-      ))}
-    </div>
-  );
-}); 
+import { useScrollToPage } from '../hooks/useScrollToPage';
+import { useStorefrontFilterActions } from '../hooks/useStorefrontFilterActions';
+import { PAGE_SIZE, useProductSuggestions, useProducts } from '../hooks/useProducts';
+import { useStorefrontFiltersUrl } from '../hooks/useStorefrontFiltersUrl';
+import { filtersMatch, parseFilters } from '../utils/filterParams';
 
 export default function SearchResultsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const search = searchParams.get('search')?.trim() ?? '';
-  const categoryId = searchParams.get('category') ?? '';
-  const requestedSort = searchParams.get('sort');
-  const sort = ['price_asc', 'price_desc'].includes(requestedSort) ? requestedSort : 'newest';
-  const requestedPage = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
-  const categoriesQuery = useCategories();
-  const productsQuery = useProducts({ search, categoryId, sort });
+  const filters = useSelector((state) => state.filters);
+  const { search, categoryId, sort, page } = filters;
+  const location = useLocation();
   const {
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isPending,
-  } = productsQuery;
-  const pages = productsQuery.data?.pages;
-  const products = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
-  const lastPage = pages?.at(-1);
-  const loadedPages = pages?.length ?? 0;
-
-  useEffect(() => {
-    if (
-      !isPending &&
-      hasNextPage &&
-      !isFetchingNextPage &&
-      loadedPages < requestedPage
-    ) {
-      void fetchNextPage();
-    }
-  }, [
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isPending,
-    loadedPages,
-    requestedPage,
-  ]); 
-
-  useEffect(() => {
-    if (
-      !isPending &&
-      !hasNextPage &&
-      loadedPages > 0 &&
-      loadedPages < requestedPage
-    ) {
-      const params = new URLSearchParams(searchParams);
-      if (loadedPages > 1) params.set('page', String(loadedPages));
-      else params.delete('page');
-      setSearchParams(params, { replace: true });
-    }
-  }, [
-    hasNextPage,
-    isPending,
-    loadedPages,
-    requestedPage,
-    searchParams,
-    setSearchParams,
-  ]);
-
-  function updateFilter(key, value) {
-    const params = new URLSearchParams(searchParams);
-    if (value) params.set(key, value);
-    else params.delete(key);
-    params.delete('page');
-    setSearchParams(params);
-  }
-
-  function clearFilters() {
-    const params = new URLSearchParams(searchParams);
-    params.delete('category');
-    params.delete('sort');
-    params.delete('page');
-    setSearchParams(params);
-  }
-
-  function clearSearch() {
-    dispatch(resetFilters());
-    navigate('/');
-  }
-
-  async function loadNextPage() {
-    const result = await fetchNextPage();
-    if (result.data?.pages.length > loadedPages) {
-      const params = new URLSearchParams(searchParams);
-      params.set('page', String(result.data.pages.length));
-      setSearchParams(params);
-    }
-  }
-
+    changeSearch,
+    changeCategory,
+    changeSort,
+    changePage,
+    clearFilters,
+    correctPage,
+  } = useStorefrontFilterActions();
+  const listingRef = useRef(null);
+  const [suggestionSearch, setSuggestionSearch] = useState(search);
+  const categoriesQuery = useCategories();
+  const productsQuery = useProducts({ search, categoryId, sort }, page);
+  const suggestionsQuery = useProductSuggestions(suggestionSearch);
   const categories = categoriesQuery.data ?? [];
+  const products = productsQuery.data?.items ?? [];
+  const count = productsQuery.data?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const pageForRange = Math.min(productsQuery.data?.page ?? page, totalPages);
+  const rangeStart = count === 0 ? 0 : (pageForRange - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(pageForRange * PAGE_SIZE, count);
   const categoryName = categories.find((category) => category.id === categoryId)?.name;
+  const returnTo = `${location.pathname}${location.search}`;
+
+  useStorefrontFiltersUrl();
+  useScrollToPage(page, listingRef);
+
+  useEffect(() => {
+    if (
+      filtersMatch(filters, parseFilters(location.search))
+      && productsQuery.data
+      && !productsQuery.isPlaceholderData
+      && page > totalPages
+    ) {
+      correctPage(totalPages);
+    }
+  }, [correctPage, filters, location.search, page, productsQuery.data, productsQuery.isPlaceholderData, totalPages]);
 
   return (
     <div className="space-y-8">
@@ -132,15 +67,22 @@ export default function SearchResultsPage() {
         search={search}
         categoryId={categoryId}
         sort={sort}
-        onCategoryChange={(value) => updateFilter('category', value)}
-        onSortChange={(value) => updateFilter('sort', value === 'newest' ? '' : value)}
+        onSearchSubmit={changeSearch}
+        onSuggestionQueryChange={setSuggestionSearch}
+        suggestions={suggestionsQuery.data ?? []}
+        suggestionsPending={suggestionsQuery.isFetching}
+        suggestionsError={suggestionsQuery.isError}
+        suggestionReturnTo={returnTo}
+        onCategoryChange={changeCategory}
+        onSortChange={changeSort}
         onClearFilters={clearFilters}
-        onClearSearch={clearSearch}
       />
 
-      {categoriesQuery.isError && <QueryError error={categoriesQuery.error} onRetry={categoriesQuery.refetch} />}
+      {categoriesQuery.isError && (
+        <QueryError error={categoriesQuery.error} onRetry={categoriesQuery.refetch} />
+      )}
 
-      <section>
+      <section ref={listingRef}>
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-sm text-slate-500">
@@ -148,14 +90,14 @@ export default function SearchResultsPage() {
             </p>
             <h2 className="text-2xl font-semibold">{categoryName || 'Products'}</h2>
           </div>
-          {lastPage && (
+          {productsQuery.data && (
             <span className="text-sm text-slate-500">
-              Showing {products.length} of {lastPage.count} products
+              Showing {rangeStart}-{rangeEnd} of {count} products
             </span>
           )}
         </div>
 
-        {productsQuery.isPending ? (
+        {productsQuery.isPending && !productsQuery.data ? (
           <Spinner label="Loading products..." />
         ) : productsQuery.isError && !productsQuery.data ? (
           <QueryError error={productsQuery.error} onRetry={productsQuery.refetch} />
@@ -168,32 +110,21 @@ export default function SearchResultsPage() {
           </div>
         ) : (
           <>
-            <div
-              className={
-                productsQuery.isFetching && !productsQuery.isFetchingNextPage
-                  ? 'opacity-60 transition-opacity'
-                  : 'transition-opacity'
-              }
-            >
-              <ProductGrid products={products} />
+            <div className={productsQuery.isFetching ? 'opacity-60' : ''}>
+              <ProductGrid products={products} returnTo={returnTo} />
             </div>
             {productsQuery.isError && (
               <p role="alert" className="mt-4 text-sm text-red-700">{productsQuery.error.message}</p>
             )}
-            {productsQuery.hasNextPage && (
-              <div className="mt-6 text-center">
-                <button
-                  type="button"
-                  disabled={productsQuery.isFetchingNextPage}
-                  onClick={loadNextPage}
-                  className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
-                >
-                  {productsQuery.isFetchingNextPage ? 'Loading...' : 'Load more'}
-                </button>
-              </div>
-            )}
           </>
         )}
+        <div className="mt-6">
+          <Pagination
+            page={Math.min(page, totalPages)}
+            totalPages={totalPages}
+            onPageChange={changePage}
+          />
+        </div>
       </section>
     </div>
   );

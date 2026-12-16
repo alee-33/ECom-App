@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Alert from '../Alert';
 import FormField from '../FormField';
 import { useLogin } from '../../hooks/useAuthMutations';
 import { validateLogin } from '../../utils/authValidation';
 
 export default function LoginForm() {
+  const location = useLocation();
   const [values, setValues] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const login = useLogin();
@@ -32,7 +33,9 @@ export default function LoginForm() {
       <button type="submit" disabled={login.isPending} className="w-full rounded bg-teal-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60">
         {login.isPending ? 'Logging in...' : 'Log in'}
       </button>
-      <p className="text-sm text-slate-600">New here? <Link to="/register" className="font-medium text-teal-700 underline">Sign up</Link></p>
+      <p className="text-sm text-slate-600">
+        New here? <Link to="/register" replace state={location.state} className="font-medium text-teal-700 underline">Sign up</Link>
+      </p>
     </form>
   );
 }

@@ -404,6 +404,7 @@ create policy "reviews: update own" on public.reviews
 
 revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
 
+
 create or replace function public.checkout_order(
   p_shipping_name text,
   p_shipping_phone text,

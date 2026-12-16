@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import QueryError from '../components/QueryError';
 import Spinner from '../components/Spinner';
 import { useAddToCart, useCartItems } from '../hooks/useCart';
@@ -9,7 +9,8 @@ import WishlistButton from '../components/WishlistButton';
 import ProductCard from '../components/ProductCard';
 import { formatPrice } from '../utils/helpers';
 
-function ProductDetail({ product }) {
+function ProductDetail({ product, returnTo, depth }) {
+  const navigate = useNavigate();
   const [selectedImage, setSelectedImage] = useState(product.images?.[0] ?? null);
   const [quantity, setQuantity] = useState(1);
   const [resultMessage, setResultMessage] = useState('');
@@ -19,6 +20,14 @@ function ProductDetail({ product }) {
   const images = product.images ?? [];
   const stock = Number(product.stock ?? 0);
   const outOfStock = stock <= 0;
+  const hasListDepth = Number.isInteger(depth) && depth >= 1;
+
+  function handleBackToProducts(event) {
+    if (hasListDepth && (window.history.state?.idx ?? 0) >= depth) {
+      event.preventDefault();
+      navigate(-depth);
+    }
+  }
 
   function handleAddToCart() {
     if (outOfStock || addMutation.isPending) return;
@@ -39,7 +48,11 @@ function ProductDetail({ product }) {
 
   return (
     <div className="space-y-6">
-      <Link to="/" className="inline-block text-sm font-medium text-teal-700 hover:underline">
+      <Link
+        to={returnTo}
+        onClick={handleBackToProducts}
+        className="inline-block text-sm font-medium text-teal-700 hover:underline"
+      >
         &larr; Back to products
       </Link>
       <div className="grid gap-8 rounded-lg border border-slate-200 bg-white p-5 md:grid-cols-2 md:p-8">
@@ -121,7 +134,12 @@ function ProductDetail({ product }) {
           <h2 className="mb-4 text-xl font-semibold">Related products</h2>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {relatedQuery.data.map((related) => (
-              <Link key={related.id} to={`/products/${related.id}`} className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700">
+              <Link
+                key={related.id}
+                to={`/products/${related.id}`}
+                state={hasListDepth ? { from: returnTo, depth: depth + 1 } : { from: returnTo }}
+                className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
+              >
                 <ProductCard product={related} />
               </Link>
             ))}
@@ -135,6 +153,9 @@ function ProductDetail({ product }) {
 
 export default function ProductDetailPage() {
   const { id } = useParams();
+  const location = useLocation();
+  const returnTo = typeof location.state?.from === 'string' ? location.state.from : '/';
+  const depth = location.state?.depth;
   const query = useProduct(id, {
     refetchInterval: 15_000,
     refetchOnWindowFocus: 'always',
@@ -150,5 +171,5 @@ export default function ProductDetailPage() {
       </div>
     );
   }
-  return <ProductDetail key={query.data.id} product={query.data} />;
+  return <ProductDetail key={query.data.id} product={query.data} returnTo={returnTo} depth={depth} />;
 }

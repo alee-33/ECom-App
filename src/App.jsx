@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 
 import MainLayout from './layouts/MainLayout';
@@ -33,7 +33,23 @@ const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage'));
 const AdminProductFormPage = lazy(() => import('./pages/admin/AdminProductFormPage'));
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
 
-const router = createBrowserRouter([
+function AuthRouteBoundary() {
+  const authStatus = useSelector((state) => state.auth.status);
+
+  if (authStatus === 'loading' || authStatus === 'loggingOut') return <Spinner />;
+  if (authStatus === 'blocked') {
+    return (
+      <Suspense fallback={<Spinner />}>
+        <BlockedAccountPage />
+      </Suspense>
+    );
+  }
+  return <Outlet />;
+}
+
+const router = createBrowserRouter([{
+  element: <AuthRouteBoundary />,
+  children: [
   {
     path: '/',
     element: <StorefrontRoute />,
@@ -111,17 +127,10 @@ const router = createBrowserRouter([
     ),
     errorElement: <ErrorPage />,
   },
-]);
+  ],
+}]);
 
 export default function App() {
   useAuthListener();
-  const authStatus = useSelector((state) => state.auth.status);
-  if (authStatus === 'blocked') {
-    return (
-      <Suspense fallback={<Spinner />}>
-        <BlockedAccountPage />
-      </Suspense>
-    );
-  }
   return <RouterProvider router={router} />;
 }
